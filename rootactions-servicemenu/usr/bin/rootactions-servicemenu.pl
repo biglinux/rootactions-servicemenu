@@ -1021,7 +1021,8 @@ sub open_with {
 		  $APPNAME = "kwrite"; }
 	}
 
-	exec "bigsudo \'$EXECNAME\' do_open_with \'$APPNAME\' \'$TARGET\'";
+	# A list keeps the shell away from folder names, which reach a root process.
+	exec "bigsudo", $EXECNAME, "do_open_with", $APPNAME, @ARGV;
 	exit $?; 
 }
 
@@ -1040,16 +1041,15 @@ sub do_open_with {
 
 	   $APPNAME =~ tr/a-z/A-Z/ ;
 	   shift;
-	   #Create Target file string
-	   $TARGET = join("' '", @ARGV) ;
+	   my @COMMAND = ( $CPROGRAM );
+	   unshift @COMMAND, $DBUSRUN if $DBUSRUN ;
 	   
 	   # Fixed bug with qt5 applications not opening
            # because they don't provide the kde-options like "--caption" any more
-           $OPTTEST = system "$CPROGRAM --help-kde" ;
+           $OPTTEST = system $CPROGRAM, "--help-kde" ;
            if ( $OPTTEST eq 0 ) {
-              exec "$DBUSRUN $CPROGRAM --caption \"$APPNAME $ROOTREMINDER\" \'$TARGET\'" ; }
-           else {
-              exec "$DBUSRUN $CPROGRAM \'$TARGET\'" ; }
+              push @COMMAND, "--caption", "$APPNAME $ROOTREMINDER" ; }
+           exec { $COMMAND[0] } @COMMAND, @ARGV ;
            exit $?;
         }
 }
